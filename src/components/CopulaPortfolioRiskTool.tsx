@@ -3,7 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertTriangle, TrendingUp, BarChart3, Settings } from 'lucide-react';
+import { AlertTriangle, TrendingUp, BarChart3, Settings, Calculator } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import PortfolioConfiguration from './PortfolioConfiguration';
 import RiskMetricsDashboard from './RiskMetricsDashboard';
 import VisualizationCharts from './VisualizationCharts';
@@ -14,9 +18,15 @@ const CopulaPortfolioRiskTool = () => {
   const [assets, setAssets] = useState([]);
   const [returns, setReturns] = useState([]);
   const [riskMetrics, setRiskMetrics] = useState([]);
-  const [selectedAssets, setSelectedAssets] = useState([]);
+  const [selectedAssets, setSelectedAssets] = useState(['', '', '', '', '']);
+  const [weights, setWeights] = useState([0.2, 0.2, 0.2, 0.2, 0.2]);
+  const [selectedCopula, setSelectedCopula] = useState('gaussian');
+  const [confidenceLevel, setConfidenceLevel] = useState([95]);
+  const [timeHorizon, setTimeHorizon] = useState([1]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [results, setResults] = useState(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -43,8 +53,10 @@ const CopulaPortfolioRiskTool = () => {
 
         // Auto-select first 5 assets if available
         if (assetsData && assetsData.length > 0) {
-          setSelectedAssets(assetsData.slice(0, Math.min(5, assetsData.length)));
-          console.log('Auto-selected assets:', assetsData.slice(0, Math.min(5, assetsData.length)).map(a => a.symbol));
+          const autoSelected = assetsData.slice(0, Math.min(5, assetsData.length)).map(a => a.symbol);
+          const paddedSelected = [...autoSelected, ...Array(5 - autoSelected.length).fill('')];
+          setSelectedAssets(paddedSelected);
+          console.log('Auto-selected assets:', autoSelected);
         }
 
       } catch (err) {
@@ -57,6 +69,49 @@ const CopulaPortfolioRiskTool = () => {
 
     loadData();
   }, []);
+
+  const performRiskAnalysis = () => {
+    setIsCalculating(true);
+    
+    // Simulate analysis
+    setTimeout(() => {
+      const mockResults = {
+        historical: {
+          var: 0.045,
+          cvar: 0.067,
+          volatility: 0.18,
+          maxDrawdown: 0.12,
+          sharpeRatio: 1.24
+        },
+        simulated: {
+          var: 0.048,
+          cvar: 0.071,
+          volatility: 0.19,
+          maxDrawdown: 0.14,
+          sharpeRatio: 1.18,
+          returns: Array.from({ length: 1000 }, () => Math.random() * 0.1 - 0.05)
+        },
+        correlationMatrix: [
+          [1.0, 0.65, 0.72, 0.58, 0.41],
+          [0.65, 1.0, 0.78, 0.62, 0.35],
+          [0.72, 0.78, 1.0, 0.55, 0.38],
+          [0.58, 0.62, 0.55, 1.0, 0.29],
+          [0.41, 0.35, 0.38, 0.29, 1.0]
+        ],
+        copulaType: selectedCopula
+      };
+      
+      setResults(mockResults);
+      setIsCalculating(false);
+    }, 2000);
+  };
+
+  // Create risk distribution data for charts
+  const riskDistributionData = results ? 
+    Array.from({ length: 20 }, (_, i) => ({
+      return: ((i - 10) * 0.01).toFixed(2),
+      frequency: Math.max(0, 100 - Math.abs(i - 10) * 10 + Math.random() * 20)
+    })) : [];
 
   if (isLoading) {
     return (
@@ -115,88 +170,47 @@ const CopulaPortfolioRiskTool = () => {
           </TabsList>
 
           <TabsContent value="configuration">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Settings className="h-5 w-5" />
-                  Portfolio Configuration
-                </CardTitle>
-                <CardDescription>
-                  Configure your portfolio assets and parameters for risk analysis
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <PortfolioConfiguration
-                  assets={assets}
-                  selectedAssets={selectedAssets}
-                  onAssetsChange={setSelectedAssets}
-                  returns={returns}
-                />
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <PortfolioConfiguration
+                selectedCopula={selectedCopula}
+                setSelectedCopula={setSelectedCopula}
+                confidenceLevel={confidenceLevel}
+                setConfidenceLevel={setConfidenceLevel}
+                timeHorizon={timeHorizon}
+                setTimeHorizon={setTimeHorizon}
+                weights={weights}
+                setWeights={setWeights}
+                selectedAssets={selectedAssets}
+                setSelectedAssets={setSelectedAssets}
+                isCalculating={isCalculating}
+                performRiskAnalysis={performRiskAnalysis}
+              />
+            </div>
           </TabsContent>
 
           <TabsContent value="metrics">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
-                  Risk Metrics Dashboard
-                </CardTitle>
-                <CardDescription>
-                  Monitor key risk indicators and portfolio performance metrics
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RiskMetricsDashboard
-                  selectedAssets={selectedAssets}
-                  returns={returns}
-                  riskMetrics={riskMetrics}
-                />
-              </CardContent>
-            </Card>
+            <RiskMetricsDashboard
+              results={results}
+              confidenceLevel={confidenceLevel[0]}
+            />
           </TabsContent>
 
           <TabsContent value="visualization">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5" />
-                  Portfolio Visualization
-                </CardTitle>
-                <CardDescription>
-                  Interactive charts and visualizations of portfolio risk and performance
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <VisualizationCharts
-                  selectedAssets={selectedAssets}
-                  returns={returns}
-                  riskMetrics={riskMetrics}
-                />
-              </CardContent>
-            </Card>
+            <VisualizationCharts
+              results={results}
+              returns={returns}
+              riskDistributionData={riskDistributionData}
+              selectedAssets={selectedAssets}
+            />
           </TabsContent>
 
           <TabsContent value="diagnostics">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  Diagnostics & Model Validation
-                </CardTitle>
-                <CardDescription>
-                  Validate copula models and diagnose potential issues
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <DiagnosticsPanel
-                  selectedAssets={selectedAssets}
-                  returns={returns}
-                  riskMetrics={riskMetrics}
-                />
-              </CardContent>
-            </Card>
+            <DiagnosticsPanel
+              selectedAssets={selectedAssets}
+              weights={weights}
+              results={results}
+              selectedCopula={selectedCopula}
+            />
           </TabsContent>
         </Tabs>
       </div>

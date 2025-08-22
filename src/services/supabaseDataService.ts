@@ -23,6 +23,17 @@ export interface ProcessedReturn {
   [key: string]: number | string;
 }
 
+export interface RiskMetric {
+  id: number;
+  timestamp: string;
+  VaR_5: number | null;
+  CVaR_5: number | null;
+  stocks: any;
+  weights: any;
+  optimization: any;
+  stress_test: any;
+}
+
 export const fetchAssets = async (): Promise<Asset[]> => {
   console.log('Fetching assets from Supabase...');
   
@@ -43,11 +54,33 @@ export const fetchAssets = async (): Promise<Asset[]> => {
   }
   
   console.log('Assets fetched successfully:', data?.length || 0, 'records');
+  
+  if (!data || data.length === 0) {
+    throw new Error('No assets found in database. Please add some assets first.');
+  }
+  
   return data || [];
 };
 
-export const fetchDailyReturns = async (symbols: string[], limit: number = 252): Promise<DailyReturn[]> => {
+export const fetchDailyReturns = async (symbols: string[] = [], limit: number = 252): Promise<DailyReturn[]> => {
   console.log('Fetching daily returns for symbols:', symbols, 'with limit:', limit);
+  
+  if (symbols.length === 0) {
+    console.log('No symbols provided, fetching all daily returns');
+    const { data, error } = await supabase
+      .from('daily_return')
+      .select('*')
+      .order('date', { ascending: false })
+      .limit(limit);
+    
+    if (error) {
+      console.error('Error fetching daily returns:', error);
+      throw error;
+    }
+    
+    console.log('Daily returns fetched successfully:', data?.length || 0, 'records');
+    return data || [];
+  }
   
   const { data, error } = await supabase
     .from('daily_return')
@@ -68,6 +101,30 @@ export const fetchDailyReturns = async (symbols: string[], limit: number = 252):
   }
   
   console.log('Daily returns fetched successfully:', data?.length || 0, 'records');
+  return data || [];
+};
+
+export const fetchRiskMetrics = async (): Promise<RiskMetric[]> => {
+  console.log('Fetching risk metrics from Supabase...');
+  
+  const { data, error } = await supabase
+    .from('risk_metrics')
+    .select('*')
+    .order('timestamp', { ascending: false })
+    .limit(10);
+  
+  if (error) {
+    console.error('Error fetching risk metrics:', error);
+    console.error('Error details:', {
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code
+    });
+    throw error;
+  }
+  
+  console.log('Risk metrics fetched successfully:', data?.length || 0, 'records');
   return data || [];
 };
 
