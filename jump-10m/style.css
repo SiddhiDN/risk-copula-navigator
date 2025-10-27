@@ -1,0 +1,86 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #0e1116;
+  --panel: #151a22;
+  --text: #e6e6e6;
+  --accent: #4cc9f0;
+  --accent-2: #f72585;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  line-height: 1.4;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.container {
+  width: min(100%, 980px);
+  background: var(--panel);
+  border: 1px solid #222832;
+  border-radius: 12px;
+  padding: 16px 16px 24px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+button#jumpButton {
+  appearance: none;
+  border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: white;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.15s ease;
+}
+
+button#jumpButton:active {
+  transform: translateY(1px) scale(0.99);
+  filter: brightness(0.95);
+}
+
+.info {
+  display: flex;
+  gap: 16px;
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.help {
+  margin: 10px 0 0;
+  opacity: 0.75;
+  font-size: 13px;
+}
+
+#game {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #0b1220;
+  border: 1px solid #222832;
+}
